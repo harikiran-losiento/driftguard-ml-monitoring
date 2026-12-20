@@ -1,0 +1,45 @@
+{
+  "injected_drift_features": [
+    "f1",
+    "f4"
+  ],
+  "detected_drift_features": [
+    "f1",
+    "f4"
+  ],
+  "detection_recall": 1.0,
+  "false_positives": [],
+  "recommended_action": "RETRAIN",
+  "feature_report": {
+    "f0": {
+      "psi": 0.0045,
+      "ks": 0.0273,
+      "severity": "stable"
+    },
+    "f1": {
+      "psi": 1.2817,
+      "ks": 0.4563,
+      "severity": "critical"
+    },
+    "f2": {
+      "psi": 0.0047,
+      "ks": 0.0187,
+      "severity": "stable"
+    },
+    "f3": {
+      "psi": 0.0077,
+      "ks": 0.0177,
+      "severity": "stable"
+    },
+    "f4": {
+      "psi": 0.8957,
+      "ks": 0.401,
+      "severity": "critical"
+    },
+    "f5": {
+      "psi": 0.0047,
+      "ks": 0.0197,
+      "severity": "stable"
+    }
+  }
+}
