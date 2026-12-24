@@ -14,32 +14,44 @@
     "f0": {
       "psi": 0.0045,
       "ks": 0.0273,
-      "severity": "stable"
+      "severity": "stable",
+      "missing_rate_reference": 0.0,
+      "missing_rate_current": 0.0
     },
     "f1": {
       "psi": 1.2817,
       "ks": 0.4563,
-      "severity": "critical"
+      "severity": "critical",
+      "missing_rate_reference": 0.0,
+      "missing_rate_current": 0.0
     },
     "f2": {
       "psi": 0.0047,
       "ks": 0.0187,
-      "severity": "stable"
+      "severity": "stable",
+      "missing_rate_reference": 0.0,
+      "missing_rate_current": 0.0
     },
     "f3": {
       "psi": 0.0077,
       "ks": 0.0177,
-      "severity": "stable"
+      "severity": "stable",
+      "missing_rate_reference": 0.0,
+      "missing_rate_current": 0.0
     },
     "f4": {
       "psi": 0.8957,
       "ks": 0.401,
-      "severity": "critical"
+      "severity": "critical",
+      "missing_rate_reference": 0.0,
+      "missing_rate_current": 0.0
     },
     "f5": {
       "psi": 0.0047,
       "ks": 0.0197,
-      "severity": "stable"
+      "severity": "stable",
+      "missing_rate_reference": 0.0,
+      "missing_rate_current": 0.0
     }
   }
 }
