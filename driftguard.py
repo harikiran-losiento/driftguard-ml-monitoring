@@ -1,10 +1,11 @@
-"""Drift detection for numeric features: PSI + KS + missingness.
+"""Drift detection for numeric features: PSI + KS + missingness + schema.
 
 PSI (Population Stability Index) compares how a feature is distributed now
 against a reference window. KS (Kolmogorov-Smirnov) is reported alongside as
 a second, binning-free signal. Missingness is tracked separately because a
 feature that suddenly arrives 20% null is drift too, even if the values that
-do arrive look unchanged.
+do arrive look unchanged. Schema changes are reported too: a dropped column
+is critical drift, and a new column means the upstream pipeline changed.
 """
 
 import numpy as np
@@ -101,21 +102,37 @@ def _as_float_column(frame, col, label):
 def drift_report(reference, current):
     """Compare every reference column against the same column in `current`.
 
-    Returns per-feature PSI, KS statistic, missing rates and severity, plus
-    an overall recommended action: RETRAIN if any feature is critical,
-    MONITOR if any is warning, otherwise NO_ACTION.
+    Returns per-feature PSI, KS statistic, missing rates and severity, the
+    schema changes (`missing_columns` dropped from `current`, `extra_columns`
+    new in `current`), plus an overall recommended action: RETRAIN if any
+    feature is critical, MONITOR if any is warning or the schema gained a
+    column, otherwise NO_ACTION.
+
+    A dropped column does not abort the report: it is scored critical (the
+    model can no longer be fed that feature) while the surviving features
+    are still checked, so one upstream break cannot hide drift elsewhere.
     """
     if len(reference.columns) == 0 or len(reference) == 0:
         raise ValueError("reference must have at least one row and one column")
     if len(current) == 0:
         raise ValueError("current must have at least one row")
     missing_cols = [c for c in reference.columns if c not in current.columns]
-    if missing_cols:
-        raise ValueError(f"current is missing reference columns: {missing_cols}")
+    extra_cols = [c for c in current.columns if c not in reference.columns]
 
     report = {}
     for col in reference.columns:
         ref_raw = _as_float_column(reference, col, "reference")
+        if col in missing_cols:
+            report[col] = {
+                "psi": None,
+                "ks": None,
+                "severity": "critical",
+                "missing_rate_reference": round(
+                    float(np.mean(~np.isfinite(ref_raw))), 4
+                ),
+                "missing_rate_current": 1.0,
+            }
+            continue
         cur_raw = _as_float_column(current, col, "current")
         ref_missing = float(np.mean(~np.isfinite(ref_raw)))
         cur_missing = float(np.mean(~np.isfinite(cur_raw)))
@@ -143,10 +160,21 @@ def drift_report(reference, current):
 
     critical = [c for c, v in report.items() if v["severity"] == "critical"]
     warning = [c for c, v in report.items() if v["severity"] == "warning"]
-    action = "RETRAIN" if critical else "MONITOR" if warning else "NO_ACTION"
+    # A new column alone is not a reason to retrain (the model's features
+    # are unchanged), but the pipeline changed, so it is worth a look. A
+    # renamed column shows up as one missing + one extra and is critical
+    # through the missing side.
+    if critical:
+        action = "RETRAIN"
+    elif warning or extra_cols:
+        action = "MONITOR"
+    else:
+        action = "NO_ACTION"
     return {
         "features": report,
         "critical_features": critical,
         "warning_features": warning,
+        "missing_columns": missing_cols,
+        "extra_columns": extra_cols,
         "recommended_action": action,
     }

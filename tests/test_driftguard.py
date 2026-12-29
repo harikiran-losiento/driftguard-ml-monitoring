@@ -65,11 +65,43 @@ def test_feature_entirely_missing_in_current_is_critical_not_a_crash():
     assert feature["severity"] == "critical"
 
 
-def test_missing_column_raises_clear_error():
-    ref = pd.DataFrame({"x": [1.0, 2.0]})
-    cur = pd.DataFrame({"y": [1.0, 2.0]})
-    with pytest.raises(ValueError, match="missing reference columns"):
-        drift_report(ref, cur)
+def test_dropped_column_is_critical_and_other_features_still_scored():
+    # Regression: a dropped column used to raise and abort the whole
+    # report, hiding drift in every surviving feature.
+    rng = np.random.default_rng(5)
+    ref = pd.DataFrame({"x": rng.normal(0, 1, 2000), "y": rng.normal(0, 1, 2000)})
+    cur = pd.DataFrame({"x": rng.normal(2, 1, 2000)})  # y dropped, x drifted
+    report = drift_report(ref, cur)
+    assert report["missing_columns"] == ["y"]
+    assert report["features"]["y"]["severity"] == "critical"
+    assert report["features"]["y"]["psi"] is None
+    assert report["features"]["y"]["missing_rate_current"] == 1.0
+    assert report["features"]["x"]["severity"] == "critical"
+    assert report["recommended_action"] == "RETRAIN"
+
+
+def test_extra_column_is_reported_and_escalates_to_monitor():
+    # Regression: a new upstream column used to be silently ignored and
+    # the report said NO_ACTION.
+    rng = np.random.default_rng(6)
+    ref = pd.DataFrame({"x": rng.normal(0, 1, 3000)})
+    cur = ref.copy()
+    cur["new_signal"] = rng.normal(0, 1, 3000)
+    report = drift_report(ref, cur)
+    assert report["extra_columns"] == ["new_signal"]
+    assert report["missing_columns"] == []
+    assert report["features"]["x"]["severity"] == "stable"
+    assert report["recommended_action"] == "MONITOR"
+
+
+def test_renamed_column_shows_as_missing_plus_extra():
+    rng = np.random.default_rng(7)
+    ref = pd.DataFrame({"income": rng.normal(60000, 15000, 2000)})
+    cur = ref.rename(columns={"income": "income_usd"})
+    report = drift_report(ref, cur)
+    assert report["missing_columns"] == ["income"]
+    assert report["extra_columns"] == ["income_usd"]
+    assert report["recommended_action"] == "RETRAIN"
 
 
 def test_empty_and_non_numeric_inputs_raise_clear_errors():
